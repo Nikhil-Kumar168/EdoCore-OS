@@ -1073,12 +1073,102 @@
 
       <!-- VIEW: STUDY / SYLLABUS -->
       <section id="view-study-syllabus" class="app-view hidden space-y-6">
-        <div class="flex items-center justify-between border-b border-[#24344D] pb-4">
-          <div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#24344D] pb-4">
+          <div class="min-w-0">
             <h2 class="text-xl font-bold text-white">Syllabus Tracker</h2>
-            <p class="text-xs text-slate-400">Track chapter progress across eight study components.</p>
+            <p class="text-xs text-slate-400">Track chapter progress across customisable subject-wise study components and monitor completion trends.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="syllabus-toggle-components-btn" onclick="toggleSyllabusComponentManager()" aria-expanded="false" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-400"></i>
+              <span>Manage Components</span>
+            </button>
+            <button type="button" id="syllabus-toggle-trends-btn" onclick="toggleSyllabusTrendsPanel()" aria-expanded="true" class="inline-flex items-center gap-1.5 rounded-lg border border-blue-800/70 bg-blue-950/50 hover:bg-blue-900/50 px-3 py-2 text-xs font-semibold text-blue-200 transition">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5 text-blue-400"></i>
+              <span>Progress &amp; Trends</span>
+            </button>
           </div>
         </div>
+
+        <!-- Customisable Component Configuration Panel -->
+        <div id="syllabus-component-manager" class="hidden card-base p-4 sm:p-5 space-y-4 border-blue-900/50">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#24344D] pb-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-blue-400"></i>
+                <span>Subject-Wise Tracking Components</span>
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Add, rename, reorder, or remove components per subject (0 to 16 components). Changes immediately recalculate chapter progress without losing existing states.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="syllabus-config-subject" onchange="onSyllabusConfigSubjectChange()" class="field-input py-1.5 text-xs min-w-[160px]" aria-label="Configure components for subject"></select>
+              <button type="button" onclick="resetSyllabusSubjectComponents()" class="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition">Reset to 8 Defaults</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div id="syllabus-config-summary" class="text-slate-300"></div>
+            <span id="syllabus-config-count-badge" class="rounded bg-slate-800 border border-slate-700 px-2 py-0.5 font-mono text-[11px] text-slate-300">0 / 16</span>
+          </div>
+
+          <div id="syllabus-config-list" class="space-y-2"></div>
+
+          <form onsubmit="addSyllabusComponent(event)" class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#24344D]">
+            <input id="syllabus-new-component-input" type="text" maxlength="60" placeholder="Add new component (e.g. NCERT Reading, Class Notes, DPPs)" class="field-input flex-1 min-w-[200px]" aria-label="New component name">
+            <button type="submit" class="rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white transition">Add Component</button>
+          </form>
+        </div>
+
+        <!-- Dedicated Syllabus Progress & Trends Panel -->
+        <section id="syllabus-trends-section" class="card-base p-4 sm:p-5 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#24344D] pb-3">
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="line-chart" class="w-4 h-4 text-emerald-400"></i>
+                <span>Syllabus Progress &amp; Trends</span>
+              </h3>
+              <p id="syllabus-trends-origin-note" class="text-[11px] text-slate-400 mt-0.5">Trend history records genuine progress changes using local calendar dates.</p>
+            </div>
+            <div id="syllabus-trends-chart-controls" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <!-- Subject-Wise Overall Completion Cards -->
+          <div id="syllabus-subject-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+
+          <!-- Subject Completion Over Time Line Chart -->
+          <div class="rounded-lg border border-[#24344D] bg-[#0B1220] p-3 sm:p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-200">Subject Completion Over Time</span>
+              <span id="syllabus-trend-chart-meta" class="text-[11px] font-mono text-slate-400"></span>
+            </div>
+            <div id="syllabus-trends-chart" class="w-full overflow-x-auto"></div>
+          </div>
+
+          <!-- Chapter-Wise Completion Trend -->
+          <div class="space-y-3 pt-1 border-t border-[#24344D]">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="text-xs sm:text-sm font-bold text-white">Chapter-Wise Completion Trend</h4>
+                <p id="syllabus-chapter-trends-subtitle" class="text-[11px] text-slate-400">Track individual chapter completion, pending components, and movement direction.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="syllabus-trend-chapter-subject" onchange="renderSyllabusTrends()" class="field-input py-1.5 text-xs min-w-[150px]" aria-label="Filter chapter trends by subject">
+                  <option value="all">All subjects</option>
+                </select>
+                <select id="syllabus-trend-direction-filter" onchange="renderSyllabusTrends()" class="field-input py-1.5 text-xs min-w-[140px]" aria-label="Filter chapter trends by direction">
+                  <option value="all">All trends</option>
+                  <option value="improved">Improved</option>
+                  <option value="unchanged">Unchanged</option>
+                  <option value="declined">Declined</option>
+                  <option value="baseline">Baseline / New</option>
+                </select>
+              </div>
+            </div>
+            <div id="syllabus-chapter-trends-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+        </section>
+
+        <!-- Chapter Tracking Grid & Filter Controls -->
         <div class="card-base p-4 sm:p-5 space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input id="syllabus-search" oninput="renderSyllabus()" class="field-input" placeholder="Search chapters or notes" aria-label="Search syllabus">
@@ -2322,6 +2412,16 @@
   <div id="syllabus-delete-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
     <div class="card-base w-full max-w-md p-5 bg-[#111827]"><h3 class="font-bold text-white">Delete syllabus chapter?</h3><p id="syllabus-delete-copy" class="mt-2 text-sm text-slate-300"></p><div class="mt-5 flex justify-end gap-2"><button type="button" onclick="closeSyllabusDelete()" class="rounded bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-slate-300">Cancel</button><button type="button" onclick="confirmSyllabusDelete()" class="rounded bg-rose-700 hover:bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Delete permanently</button></div></div>
   </div>
+  <div id="syllabus-component-confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+    <div class="card-base w-full max-w-md p-5 bg-[#111827] border-amber-900/50">
+      <h3 id="syllabus-component-confirm-title" class="font-bold text-white">Confirm component change</h3>
+      <p id="syllabus-component-confirm-copy" class="mt-2 text-sm text-slate-300"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeSyllabusComponentConfirmModal()" class="rounded bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-slate-300">Cancel</button>
+        <button type="button" id="syllabus-component-confirm-btn" onclick="confirmSyllabusComponentAction()" class="rounded bg-rose-700 hover:bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Confirm</button>
+      </div>
+    </div>
+  </div>
   <div id="revision-edit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-3 sm:p-5">
     <div class="card-base w-full max-w-xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 bg-[#111827] border border-slate-700 shadow-2xl">
       <div class="mb-4 flex items-center justify-between border-b border-slate-700 pb-3">
@@ -2861,6 +2961,7 @@
       'Concept / Theory Learning', 'Notes & Key Points', 'Practice Problems / Exercises', 'Past Year / Specimen Questions',
       'Application / Deep Practice', 'Formula / Key Facts Review', 'Revision', 'Mastery / Final Consolidation'
     ];
+    const MAX_SYLLABUS_COMPONENTS = 16;
     const SYLLABUS_COMPONENTS = DEFAULT_SYLLABUS_COMPONENTS;
     const REVISION_INTERVALS = [1, 3, 7, 14, 30];
     const MISTAKE_CATEGORIES = [
@@ -3441,12 +3542,85 @@
       return [...new Set([...base, ...MISTAKE_SOURCES, ...extras.map(v => String(v || '').trim()).filter(Boolean)])];
     }
 
+    function sanitizeSyllabusComponentLabel(label) {
+      return String(label || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    }
+
+    function normalizeSyllabusComponentList(list) {
+      if (!Array.isArray(list)) return null;
+      const seen = new Set();
+      const cleaned = [];
+      for (let i = 0; i < list.length; i++) {
+        if (typeof list[i] !== 'string') continue;
+        const label = sanitizeSyllabusComponentLabel(list[i]);
+        if (!label || seen.has(label)) continue;
+        seen.add(label);
+        cleaned.push(label);
+        if (cleaned.length >= MAX_SYLLABUS_COMPONENTS) break;
+      }
+      return cleaned;
+    }
+
+    function getSyllabusConfigurableSubjectIds(extraSubject = '') {
+      const activeIds = getActiveSubjectIds();
+      const recordedIds = (appState?.syllabus || []).map(e => normalizeSubjectId(e?.subject)).filter(id => id && id !== 'general');
+      const configuredIds = Object.keys(appState?.syllabusConfig?.subjectComponents || {}).map(normalizeSubjectId).filter(id => id && id !== 'general');
+      const extra = normalizeSubjectId(extraSubject);
+      return [...new Set([...activeIds, ...recordedIds, ...configuredIds, ...(extra && extra !== 'general' ? [extra] : [])])];
+    }
+
+    function ensureSyllabusConfigSubject(subjectId) {
+      if (!appState) return [...DEFAULT_SYLLABUS_COMPONENTS];
+      if (!appState.syllabusConfig || typeof appState.syllabusConfig !== 'object') {
+        appState.syllabusConfig = { subjectComponents: {} };
+      }
+      if (!appState.syllabusConfig.subjectComponents || typeof appState.syllabusConfig.subjectComponents !== 'object') {
+        appState.syllabusConfig.subjectComponents = {};
+      }
+      const subj = normalizeSubjectId(subjectId);
+      if (!subj || subj === 'general') return [...DEFAULT_SYLLABUS_COMPONENTS];
+      if (!Object.prototype.hasOwnProperty.call(appState.syllabusConfig.subjectComponents, subj) ||
+          !Array.isArray(appState.syllabusConfig.subjectComponents[subj])) {
+        const recordedKeys = [];
+        const seen = new Set();
+        (appState.syllabus || []).forEach(entry => {
+          if (normalizeSubjectId(entry?.subject) === subj && entry?.components && typeof entry.components === 'object') {
+            Object.keys(entry.components).forEach(k => {
+              const label = sanitizeSyllabusComponentLabel(k);
+              if (label && !seen.has(label) && recordedKeys.length < MAX_SYLLABUS_COMPONENTS) {
+                seen.add(label);
+                recordedKeys.push(label);
+              }
+            });
+          }
+        });
+        appState.syllabusConfig.subjectComponents[subj] = recordedKeys.length > 0 ? recordedKeys : [...DEFAULT_SYLLABUS_COMPONENTS];
+      }
+      return appState.syllabusConfig.subjectComponents[subj];
+    }
+
+    function getSubjectSyllabusComponents(subjectId) {
+      const subj = normalizeSubjectId(subjectId);
+      const map = appState?.syllabusConfig?.subjectComponents;
+      if (map && subj && Object.prototype.hasOwnProperty.call(map, subj) && Array.isArray(map[subj])) {
+        return [...map[subj]];
+      }
+      return [...DEFAULT_SYLLABUS_COMPONENTS];
+    }
+
     function getSyllabusComponentKeys(entry) {
+      if (entry && entry.subject) {
+        const subj = normalizeSubjectId(entry.subject);
+        const map = appState?.syllabusConfig?.subjectComponents;
+        if (map && subj && Object.prototype.hasOwnProperty.call(map, subj) && Array.isArray(map[subj])) {
+          return [...map[subj]];
+        }
+      }
       if (entry && entry.components && typeof entry.components === 'object') {
         const keys = Object.keys(entry.components);
         if (keys.length > 0) return keys;
       }
-      return DEFAULT_SYLLABUS_COMPONENTS;
+      return [...DEFAULT_SYLLABUS_COMPONENTS];
     }
 
     function buildSubjectOptionsHtml({ includeAll = false, includeGeneral = false, selectedValue = '', activeOnly = false, includeInactiveIfRecorded = true, extraSubjectId = '' } = {}) {
@@ -3600,6 +3774,10 @@
         },
         tasks: [],
         syllabus: [],
+        syllabusConfig: {
+          subjectComponents: {}
+        },
+        syllabusProgressHistory: [],
         revisions: [],
         mistakes: [],
         tests: [],
@@ -3876,19 +4054,56 @@
         goals = defaults.goals;
       }
 
+      const rawSylConfig = raw.syllabusConfig && typeof raw.syllabusConfig === 'object' ? raw.syllabusConfig : null;
+      const subjectComponentsConfig = {};
+      if (rawSylConfig && rawSylConfig.subjectComponents && typeof rawSylConfig.subjectComponents === 'object' && !Array.isArray(rawSylConfig.subjectComponents)) {
+        Object.entries(rawSylConfig.subjectComponents).forEach(([rawSubj, list]) => {
+          const normSubj = normalizeSubjectId(rawSubj);
+          if (!normSubj || normSubj === 'general') return;
+          const cleaned = normalizeSyllabusComponentList(list);
+          if (cleaned !== null) subjectComponentsConfig[normSubj] = cleaned;
+        });
+      }
+
+      if (Array.isArray(raw.syllabus)) {
+        raw.syllabus.filter(entry => entry && typeof entry === 'object').forEach(entry => {
+          const rawSubj = normalizeSubjectId(entry.subject);
+          const subj = (rawSubj && rawSubj !== 'general') ? rawSubj : 'physics';
+          if (!Object.prototype.hasOwnProperty.call(subjectComponentsConfig, subj)) {
+            const keys = entry.components && typeof entry.components === 'object'
+              ? Object.keys(entry.components).map(sanitizeSyllabusComponentLabel).filter(Boolean)
+              : [];
+            if (keys.length > 0) {
+              const seen = new Set();
+              subjectComponentsConfig[subj] = keys.filter(k => {
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return seen.size <= MAX_SYLLABUS_COMPONENTS;
+              });
+            }
+          } else {
+            // Merge any legacy keys that exist with tracked progress on chapters if absent in explicit config only when config wasn't explicitly saved
+          }
+        });
+      }
+
       const syllabus = Array.isArray(raw.syllabus) ? raw.syllabus.filter(entry => entry && typeof entry === 'object').map((entry, index) => {
+        const subjId = normalizeSubjectId(entry.subject);
+        const subj = (subjId && subjId !== 'general') ? subjId : 'physics';
         const sourceComponents = entry.components && typeof entry.components === 'object' ? entry.components : {};
-        const existingKeys = Object.keys(sourceComponents);
-        const componentKeys = existingKeys.length > 0 ? existingKeys : DEFAULT_SYLLABUS_COMPONENTS;
+        const hasSubjectConfig = Object.prototype.hasOwnProperty.call(subjectComponentsConfig, subj);
+        const existingKeys = Object.keys(sourceComponents).map(sanitizeSyllabusComponentLabel).filter(Boolean);
+        const componentKeys = hasSubjectConfig
+          ? subjectComponentsConfig[subj]
+          : (existingKeys.length > 0 ? existingKeys : DEFAULT_SYLLABUS_COMPONENTS);
         const components = {};
         componentKeys.forEach(label => {
           const state = sourceComponents[label];
           components[label] = ['not-started', 'in-progress', 'completed'].includes(state) ? state : 'not-started';
         });
-        const subjId = normalizeSubjectId(entry.subject);
         return {
           id: resolveSafeCollectionId(entry.id, 'syllabus', seenSyllabusIds, syllabusIdMap, `syllabus-${index}`),
-          subject: (subjId && subjId !== 'general') ? subjId : 'physics',
+          subject: subj,
           chapter: String(entry.chapter || 'Untitled chapter'), unit: String(entry.unit || ''),
           order: Number.isFinite(Number(entry.order)) ? Number(entry.order) : index,
           components, priority: ['High', 'Medium', 'Low'].includes(entry.priority) ? entry.priority : 'Medium',
@@ -4260,6 +4475,48 @@
         }
       });
 
+      const seenSylSnapIds = new Set();
+      const syllabusProgressHistory = Array.isArray(raw.syllabusProgressHistory)
+        ? raw.syllabusProgressHistory
+            .filter(snap => snap && typeof snap === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(snap.date || '')))
+            .map((snap, idx) => {
+              const subjects = {};
+              if (snap.subjects && typeof snap.subjects === 'object' && !Array.isArray(snap.subjects)) {
+                Object.entries(snap.subjects).forEach(([rawSubj, info]) => {
+                  const s = normalizeSubjectId(rawSubj);
+                  if (!s || s === 'general' || !info || typeof info !== 'object') return;
+                  const tc = Math.max(0, Math.floor(Number(info.tc ?? info.totalChapters) || 0));
+                  const cc = Math.min(tc, Math.max(0, Math.floor(Number(info.cc ?? info.completedChapters) || 0)));
+                  const p = Math.min(100, Math.max(0, Math.round(Number(info.p ?? info.percent) || 0)));
+                  subjects[s] = { p, cc, tc };
+                });
+              }
+              const chapters = {};
+              if (snap.chapters && typeof snap.chapters === 'object' && !Array.isArray(snap.chapters)) {
+                Object.entries(snap.chapters).forEach(([rawCid, info]) => {
+                  if (!info || typeof info !== 'object') return;
+                  const cid = remapSafeId(rawCid, syllabusIdMap);
+                  if (!cid) return;
+                  const s = normalizeSubjectId(info.s ?? info.subject) || 'physics';
+                  const t = Math.max(0, Math.floor(Number(info.t ?? info.total) || 0));
+                  const c = Math.min(t, Math.max(0, Math.floor(Number(info.c ?? info.completed) || 0)));
+                  const p = t === 0 ? 0 : Math.min(100, Math.max(0, Math.round(Number(info.p ?? info.percent) || 0)));
+                  chapters[cid] = { s: s === 'general' ? 'physics' : s, c, t, p };
+                });
+              }
+              return {
+                id: resolveSafeCollectionId(snap.id, 'sylsnap', seenSylSnapIds, null, `sylsnap-${idx}`),
+                date: String(snap.date),
+                timestamp: String(snap.timestamp || `${snap.date}T00:00:00.000Z`),
+                reason: String(snap.reason || 'progress-update').slice(0, 60),
+                subjects,
+                chapters
+              };
+            })
+            .sort((a, b) => a.date.localeCompare(b.date) || String(a.timestamp).localeCompare(String(b.timestamp)))
+            .slice(-400)
+        : [];
+
       return {
         version: CURRENT_SCHEMA_VERSION,
         lastUpdated: raw.lastUpdated || defaults.lastUpdated,
@@ -4275,6 +4532,10 @@
         tasks,
         goals,
         syllabus,
+        syllabusConfig: {
+          subjectComponents: subjectComponentsConfig
+        },
+        syllabusProgressHistory,
         revisions,
         mistakes,
         tests,
@@ -4459,6 +4720,8 @@
       };
 
       populateSelect('syllabus-subject-filter', { includeAll: true, includeInactiveIfRecorded: true });
+      populateSelect('syllabus-trend-chapter-subject', { includeAll: true, includeInactiveIfRecorded: true });
+      populateSelect('syllabus-config-subject', { includeAll: false, includeInactiveIfRecorded: true });
       populateSelect('syllabus-subject', { activeOnly: true });
       populateSelect('revision-subject-filter', { includeAll: true, includeInactiveIfRecorded: true });
       populateSelect('revision-subject', { activeOnly: true });
@@ -5279,17 +5542,746 @@
     /**
      * Master Dashboard Render Function
      */
+    let syllabusComponentManagerOpen = false;
+    let syllabusTrendsOpen = true;
+    let syllabusConfigSelectedSubject = '';
+    let syllabusRenameIndex = null;
+    let syllabusPendingComponentAction = null;
+    let syllabusTrendChartSubject = 'all';
+
     function getSyllabusProgress(entry) {
       const keys = getSyllabusComponentKeys(entry);
-      const states = keys.map(label => entry.components?.[label] || 'not-started');
+      const total = keys.length;
+      if (total === 0) {
+        return { completed: 0, inProgress: 0, pending: 0, total: 0, percent: 0, status: 'not-started' };
+      }
+      const states = keys.map(label => entry?.components?.[label] || 'not-started');
       const completed = states.filter(state => state === 'completed').length;
-      const inProgress = states.includes('in-progress');
-      const total = Math.max(1, keys.length);
-      return { completed, total, percent: Math.round(completed / total * 100), status: completed === total ? 'completed' : (completed || inProgress) ? 'in-progress' : 'not-started' };
+      const inProgress = states.filter(state => state === 'in-progress').length;
+      const pending = Math.max(0, total - completed);
+      const percent = Math.min(100, Math.max(0, Math.round((completed / total) * 100)));
+      const status = completed === total ? 'completed' : (completed > 0 || inProgress > 0) ? 'in-progress' : 'not-started';
+      return { completed, inProgress, pending, total, percent, status };
+    }
+
+    function deriveSubjectSyllabusStats(subjectId) {
+      const subj = normalizeSubjectId(subjectId);
+      const chapters = (appState?.syllabus || []).filter(entry => normalizeSubjectId(entry?.subject) === subj);
+      const totalChapters = chapters.length;
+      let completedChapters = 0;
+      let inProgressChapters = 0;
+      let percentSum = 0;
+      chapters.forEach(entry => {
+        const p = getSyllabusProgress(entry);
+        percentSum += p.percent;
+        if (p.total > 0 && p.completed === p.total) completedChapters++;
+        else if (p.status === 'in-progress') inProgressChapters++;
+      });
+      const percent = totalChapters > 0 ? Math.min(100, Math.max(0, Math.round(percentSum / totalChapters))) : 0;
+      return { subject: subj, totalChapters, completedChapters, inProgressChapters, percent };
+    }
+
+    function buildSyllabusSnapshotState() {
+      const subjects = {};
+      const subjectIds = getSyllabusConfigurableSubjectIds();
+      subjectIds.forEach(subj => {
+        const stats = deriveSubjectSyllabusStats(subj);
+        if (stats.totalChapters > 0) {
+          subjects[subj] = { p: stats.percent, cc: stats.completedChapters, tc: stats.totalChapters };
+        }
+      });
+      const chapters = {};
+      (appState?.syllabus || []).forEach(entry => {
+        const p = getSyllabusProgress(entry);
+        chapters[entry.id] = { s: normalizeSubjectId(entry.subject) || 'physics', c: p.completed, t: p.total, p: p.percent };
+      });
+      return { subjects, chapters };
+    }
+
+    function computeSyllabusSnapshotSignature(subjects, chapters) {
+      const sPart = Object.keys(subjects || {}).sort().map(k => {
+        const x = subjects[k];
+        return `${k}:${x.p}:${x.cc}:${x.tc}`;
+      }).join('|');
+      const cPart = Object.keys(chapters || {}).sort().map(k => {
+        const x = chapters[k];
+        return `${k}:${x.s}:${x.c}:${x.t}:${x.p}`;
+      }).join('|');
+      return `${sPart}__${cPart}`;
+    }
+
+    function recordSyllabusProgressSnapshot(reason = 'progress-update') {
+      if (!appState) return false;
+      if (!Array.isArray(appState.syllabusProgressHistory)) appState.syllabusProgressHistory = [];
+      const { subjects, chapters } = buildSyllabusSnapshotState();
+      const nextSig = computeSyllabusSnapshotSignature(subjects, chapters);
+      const latest = appState.syllabusProgressHistory.at(-1);
+      if (latest) {
+        const latestSig = computeSyllabusSnapshotSignature(latest.subjects, latest.chapters);
+        if (latestSig === nextSig) return false;
+      }
+      const snapshot = {
+        id: generateUniqueId('sylsnap', appState.syllabusProgressHistory),
+        date: getTodayLocalDate(),
+        timestamp: new Date().toISOString(),
+        reason: String(reason || 'progress-update').slice(0, 60),
+        subjects,
+        chapters
+      };
+      appState.syllabusProgressHistory.push(snapshot);
+      if (appState.syllabusProgressHistory.length > 365) {
+        const byDateLatest = new Map();
+        appState.syllabusProgressHistory.forEach((item, idx) => byDateLatest.set(item.date, idx));
+        const pruned = [];
+        for (let i = 0; i < appState.syllabusProgressHistory.length; i++) {
+          const item = appState.syllabusProgressHistory[i];
+          if (byDateLatest.get(item.date) === i || i >= appState.syllabusProgressHistory.length - 60) {
+            pruned.push(item);
+          }
+        }
+        appState.syllabusProgressHistory = pruned.slice(-365);
+      }
+      return true;
+    }
+
+    function toggleSyllabusComponentManager() {
+      syllabusComponentManagerOpen = !syllabusComponentManagerOpen;
+      const panel = document.getElementById('syllabus-component-manager');
+      const btn = document.getElementById('syllabus-toggle-components-btn');
+      if (panel) panel.classList.toggle('hidden', !syllabusComponentManagerOpen);
+      if (btn) btn.setAttribute('aria-expanded', String(syllabusComponentManagerOpen));
+      if (syllabusComponentManagerOpen) {
+        const filterSub = document.getElementById('syllabus-subject-filter')?.value;
+        if (filterSub && filterSub !== 'all') syllabusConfigSelectedSubject = filterSub;
+        renderSyllabusComponentManager();
+      }
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+
+    function toggleSyllabusTrendsPanel() {
+      syllabusTrendsOpen = !syllabusTrendsOpen;
+      const panel = document.getElementById('syllabus-trends-section');
+      const btn = document.getElementById('syllabus-toggle-trends-btn');
+      if (panel) panel.classList.toggle('hidden', !syllabusTrendsOpen);
+      if (btn) btn.setAttribute('aria-expanded', String(syllabusTrendsOpen));
+      if (syllabusTrendsOpen) renderSyllabusTrends();
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+
+    function syncChaptersToSubjectComponents(subjectId, orderedKeys) {
+      const subj = normalizeSubjectId(subjectId);
+      const now = new Date().toISOString();
+      (appState?.syllabus || []).forEach(entry => {
+        if (normalizeSubjectId(entry?.subject) !== subj) return;
+        const oldComponents = entry.components && typeof entry.components === 'object' ? entry.components : {};
+        const nextComponents = {};
+        orderedKeys.forEach(label => {
+          const st = oldComponents[label];
+          nextComponents[label] = ['not-started', 'in-progress', 'completed'].includes(st) ? st : 'not-started';
+        });
+        entry.components = nextComponents;
+        entry.updatedAt = now;
+      });
+    }
+
+    function onSyllabusConfigSubjectChange() {
+      const sel = document.getElementById('syllabus-config-subject');
+      syllabusConfigSelectedSubject = normalizeSubjectId(sel?.value || '');
+      syllabusRenameIndex = null;
+      renderSyllabusComponentManager();
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+
+    function renderSyllabusComponentManager() {
+      const sel = document.getElementById('syllabus-config-subject');
+      const listEl = document.getElementById('syllabus-config-list');
+      const summaryEl = document.getElementById('syllabus-config-summary');
+      const countBadge = document.getElementById('syllabus-config-count-badge');
+      if (!sel || !listEl) return;
+
+      const subjIds = getSyllabusConfigurableSubjectIds(syllabusConfigSelectedSubject);
+      if (!syllabusConfigSelectedSubject || !subjIds.includes(syllabusConfigSelectedSubject)) {
+        syllabusConfigSelectedSubject = subjIds[0] || 'physics';
+      }
+      sel.innerHTML = subjIds.map(id => {
+        const meta = getSubjectMeta(id);
+        const inactive = isSubjectActive(id) ? '' : ' (Inactive)';
+        return `<option value="${escapeHtml(id)}" ${id === syllabusConfigSelectedSubject ? 'selected' : ''}>${escapeHtml(meta.label + inactive)}</option>`;
+      }).join('');
+      sel.value = syllabusConfigSelectedSubject;
+
+      const subj = syllabusConfigSelectedSubject;
+      const components = getSubjectSyllabusComponents(subj);
+      const subjectChapters = (appState?.syllabus || []).filter(e => normalizeSubjectId(e?.subject) === subj);
+      const meta = getSubjectMeta(subj);
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `Configuring ${renderSubjectBadgeHtml(subj)} · <span class="text-slate-400">${subjectChapters.length} chapter${subjectChapters.length === 1 ? '' : 's'} follow this structure</span>`;
+      }
+      if (countBadge) {
+        countBadge.textContent = `${components.length} / ${MAX_SYLLABUS_COMPONENTS}`;
+      }
+
+      if (components.length === 0) {
+        listEl.innerHTML = `<div class="rounded-lg border border-dashed border-slate-700 bg-slate-900/40 p-4 text-center text-xs text-slate-400">0 components configured for <strong class="text-slate-200">${escapeHtml(meta.label)}</strong>. Chapters show <span class="font-mono text-white">0%</span> until at least one component is added.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = components.map((label, idx) => {
+        const completedCount = subjectChapters.filter(c => c.components?.[label] === 'completed').length;
+        const inProgressCount = subjectChapters.filter(c => c.components?.[label] === 'in-progress').length;
+        const isRenaming = syllabusRenameIndex === idx;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#24344D] bg-[#0B1220] px-3 py-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="font-mono text-[11px] text-slate-500 w-5 shrink-0">${idx + 1}.</span>
+              ${isRenaming
+                ? `<div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-[180px]">
+                    <input id="syllabus-rename-input-${idx}" type="text" maxlength="60" value="${escapeHtml(label)}" onkeydown="if(event.key==='Enter'){event.preventDefault();commitRenameSyllabusComponent(${idx});}else if(event.key==='Escape'){event.preventDefault();cancelRenameSyllabusComponent();}" class="field-input py-1 px-2 text-xs flex-1 min-w-[140px]" aria-label="Rename component">
+                    <button type="button" onclick="commitRenameSyllabusComponent(${idx})" class="rounded bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-white">Save</button>
+                    <button type="button" onclick="cancelRenameSyllabusComponent()" class="rounded bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-300">Cancel</button>
+                  </div>`
+                : `<div class="min-w-0 flex-1">
+                    <span class="font-medium text-slate-100 break-words">${escapeHtml(label)}</span>
+                    ${subjectChapters.length ? `<span class="ml-2 text-[10px] text-slate-500 font-mono">${completedCount} done · ${inProgressCount} active</span>` : ''}
+                  </div>`
+              }
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveSyllabusComponent(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move up" aria-label="Move ${escapeHtml(label)} up" class="rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 px-2 py-1 text-[11px] text-slate-300">↑</button>
+              <button type="button" onclick="moveSyllabusComponent(${idx}, 1)" ${idx === components.length - 1 ? 'disabled' : ''} title="Move down" aria-label="Move ${escapeHtml(label)} down" class="rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 px-2 py-1 text-[11px] text-slate-300">↓</button>
+              <button type="button" onclick="startRenameSyllabusComponent(${idx})" title="Rename component" aria-label="Rename ${escapeHtml(label)}" class="rounded bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-blue-300">Rename</button>
+              <button type="button" onclick="requestRemoveSyllabusComponent(${idx})" title="Remove component" aria-label="Remove ${escapeHtml(label)}" class="rounded bg-rose-950/70 hover:bg-rose-900/70 border border-rose-800/40 px-2 py-1 text-[11px] text-rose-200">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addSyllabusComponent(event) {
+      if (event) event.preventDefault();
+      if (!appState) return;
+      const input = document.getElementById('syllabus-new-component-input');
+      const label = sanitizeSyllabusComponentLabel(input?.value || '');
+      if (!label) {
+        showToast('Enter a component name.', 'warn');
+        return;
+      }
+      const subj = syllabusConfigSelectedSubject || document.getElementById('syllabus-config-subject')?.value || getActiveSubjectIds()[0] || 'physics';
+      const arr = ensureSyllabusConfigSubject(subj);
+      if (arr.length >= MAX_SYLLABUS_COMPONENTS) {
+        showToast(`Maximum of ${MAX_SYLLABUS_COMPONENTS} components per subject reached.`, 'warn');
+        return;
+      }
+      if (arr.some(existing => existing.toLowerCase() === label.toLowerCase())) {
+        showToast('That component already exists for this subject.', 'warn');
+        return;
+      }
+      arr.push(label);
+      syncChaptersToSubjectComponents(subj, arr);
+      recordSyllabusProgressSnapshot('component-added');
+      appendHistoryEvent({
+        module: 'Syllabus',
+        action: 'component added',
+        entityType: 'syllabus',
+        entityId: null,
+        title: `Added syllabus component: ${label}`,
+        description: `Configured for ${getSubjectMeta(subj).label} (${arr.length} components).`,
+        subject: subj
+      });
+      if (input) input.value = '';
+      syllabusRenameIndex = null;
+      saveAppState(false);
+      renderSyllabusComponentManager();
+      renderSyllabus();
+      renderDashboard();
+      showToast(`Added "${label}" to ${getSubjectMeta(subj).label}.`, 'success');
+    }
+
+    function startRenameSyllabusComponent(index) {
+      syllabusRenameIndex = index;
+      renderSyllabusComponentManager();
+      const input = document.getElementById(`syllabus-rename-input-${index}`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelRenameSyllabusComponent() {
+      syllabusRenameIndex = null;
+      renderSyllabusComponentManager();
+    }
+
+    function commitRenameSyllabusComponent(index) {
+      if (!appState) return;
+      const subj = syllabusConfigSelectedSubject;
+      const arr = ensureSyllabusConfigSubject(subj);
+      if (index < 0 || index >= arr.length) return;
+      const input = document.getElementById(`syllabus-rename-input-${index}`);
+      const newLabel = sanitizeSyllabusComponentLabel(input?.value || '');
+      const oldLabel = arr[index];
+      if (!newLabel) {
+        showToast('Component name cannot be empty.', 'warn');
+        return;
+      }
+      if (newLabel === oldLabel) {
+        syllabusRenameIndex = null;
+        renderSyllabusComponentManager();
+        return;
+      }
+      if (arr.some((existing, idx) => idx !== index && existing.toLowerCase() === newLabel.toLowerCase())) {
+        showToast('Another component already uses that name.', 'warn');
+        return;
+      }
+      arr[index] = newLabel;
+      const now = new Date().toISOString();
+      (appState.syllabus || []).forEach(entry => {
+        if (normalizeSubjectId(entry?.subject) !== subj) return;
+        const oldComponents = entry.components && typeof entry.components === 'object' ? entry.components : {};
+        const preservedState = ['not-started', 'in-progress', 'completed'].includes(oldComponents[oldLabel]) ? oldComponents[oldLabel] : 'not-started';
+        const nextComponents = {};
+        arr.forEach(label => {
+          if (label === newLabel) nextComponents[label] = preservedState;
+          else {
+            const st = oldComponents[label];
+            nextComponents[label] = ['not-started', 'in-progress', 'completed'].includes(st) ? st : 'not-started';
+          }
+        });
+        entry.components = nextComponents;
+        entry.updatedAt = now;
+      });
+      syllabusRenameIndex = null;
+      appendHistoryEvent({
+        module: 'Syllabus',
+        action: 'component renamed',
+        entityType: 'syllabus',
+        entityId: null,
+        title: `Renamed component: ${oldLabel} → ${newLabel}`,
+        description: `Preserved tracking states across ${getSubjectMeta(subj).label} chapters.`,
+        subject: subj
+      });
+      saveAppState(false);
+      renderSyllabusComponentManager();
+      renderSyllabus();
+      renderDashboard();
+      showToast(`Renamed "${oldLabel}" to "${newLabel}".`, 'success');
+    }
+
+    function moveSyllabusComponent(index, delta) {
+      if (!appState) return;
+      const subj = syllabusConfigSelectedSubject;
+      const arr = ensureSyllabusConfigSubject(subj);
+      const target = index + delta;
+      if (index < 0 || index >= arr.length || target < 0 || target >= arr.length) return;
+      const tmp = arr[index];
+      arr[index] = arr[target];
+      arr[target] = tmp;
+      syncChaptersToSubjectComponents(subj, arr);
+      syllabusRenameIndex = null;
+      saveAppState(false);
+      renderSyllabusComponentManager();
+      renderSyllabus();
+    }
+
+    function requestRemoveSyllabusComponent(index) {
+      if (!appState) return;
+      const subj = syllabusConfigSelectedSubject;
+      const arr = ensureSyllabusConfigSubject(subj);
+      if (index < 0 || index >= arr.length) return;
+      const label = arr[index];
+      const subjectChapters = (appState.syllabus || []).filter(e => normalizeSubjectId(e?.subject) === subj);
+      const completedCount = subjectChapters.filter(c => c.components?.[label] === 'completed').length;
+      const inProgressCount = subjectChapters.filter(c => c.components?.[label] === 'in-progress').length;
+      if (completedCount > 0 || inProgressCount > 0) {
+        openSyllabusComponentConfirmModal({
+          type: 'remove',
+          subject: subj,
+          index,
+          label,
+          title: 'Remove component with tracked progress?',
+          copy: `"${label}" currently has tracked progress in ${getSubjectMeta(subj).label} (${completedCount} completed, ${inProgressCount} in progress). Removing it permanently clears that component's tracking data and recalculates chapter percentages.`,
+          confirmText: 'Remove Component'
+        });
+      } else {
+        executeRemoveSyllabusComponent(subj, index);
+      }
+    }
+
+    function executeRemoveSyllabusComponent(subj, index) {
+      const arr = ensureSyllabusConfigSubject(subj);
+      if (index < 0 || index >= arr.length) return;
+      const [removedLabel] = arr.splice(index, 1);
+      syncChaptersToSubjectComponents(subj, arr);
+      recordSyllabusProgressSnapshot('component-removed');
+      appendHistoryEvent({
+        module: 'Syllabus',
+        action: 'component removed',
+        entityType: 'syllabus',
+        entityId: null,
+        title: `Removed syllabus component: ${removedLabel}`,
+        description: `${getSubjectMeta(subj).label} now uses ${arr.length} tracking component${arr.length === 1 ? '' : 's'}.`,
+        subject: subj
+      });
+      syllabusRenameIndex = null;
+      saveAppState(false);
+      renderSyllabusComponentManager();
+      renderSyllabus();
+      renderDashboard();
+      showToast(`Removed "${removedLabel}".`, 'info');
+    }
+
+    function resetSyllabusSubjectComponents() {
+      if (!appState) return;
+      const subj = syllabusConfigSelectedSubject || getActiveSubjectIds()[0] || 'physics';
+      const subjectChapters = (appState.syllabus || []).filter(e => normalizeSubjectId(e?.subject) === subj);
+      const currentArr = getSubjectSyllabusComponents(subj);
+      const defaultSet = new Set(DEFAULT_SYLLABUS_COMPONENTS);
+      const hasCustomTrackedData = currentArr.some(label =>
+        !defaultSet.has(label) &&
+        subjectChapters.some(c => c.components?.[label] === 'completed' || c.components?.[label] === 'in-progress')
+      );
+      if (hasCustomTrackedData) {
+        openSyllabusComponentConfirmModal({
+          type: 'reset',
+          subject: subj,
+          title: 'Reset components to 8 defaults?',
+          copy: `Resetting ${getSubjectMeta(subj).label} to the 8 default components will remove custom components that contain existing tracking data and recalculate completion percentages.`,
+          confirmText: 'Reset Components'
+        });
+      } else {
+        executeResetSyllabusSubjectComponents(subj);
+      }
+    }
+
+    function executeResetSyllabusSubjectComponents(subj) {
+      ensureSyllabusConfigSubject(subj);
+      appState.syllabusConfig.subjectComponents[subj] = [...DEFAULT_SYLLABUS_COMPONENTS];
+      syncChaptersToSubjectComponents(subj, DEFAULT_SYLLABUS_COMPONENTS);
+      recordSyllabusProgressSnapshot('components-reset');
+      syllabusRenameIndex = null;
+      saveAppState(false);
+      renderSyllabusComponentManager();
+      renderSyllabus();
+      renderDashboard();
+      showToast(`Reset ${getSubjectMeta(subj).label} components to defaults.`, 'success');
+    }
+
+    function openSyllabusComponentConfirmModal(payload) {
+      syllabusPendingComponentAction = payload;
+      const titleEl = document.getElementById('syllabus-component-confirm-title');
+      const copyEl = document.getElementById('syllabus-component-confirm-copy');
+      const btnEl = document.getElementById('syllabus-component-confirm-btn');
+      if (titleEl) titleEl.textContent = payload.title || 'Confirm component change';
+      if (copyEl) copyEl.textContent = payload.copy || '';
+      if (btnEl) btnEl.textContent = payload.confirmText || 'Confirm';
+      document.getElementById('syllabus-component-confirm-modal')?.classList.remove('hidden');
+    }
+
+    function closeSyllabusComponentConfirmModal() {
+      document.getElementById('syllabus-component-confirm-modal')?.classList.add('hidden');
+      syllabusPendingComponentAction = null;
+    }
+
+    function confirmSyllabusComponentAction() {
+      const pending = syllabusPendingComponentAction;
+      closeSyllabusComponentConfirmModal();
+      if (!pending) return;
+      if (pending.type === 'remove') executeRemoveSyllabusComponent(pending.subject, pending.index);
+      else if (pending.type === 'reset') executeResetSyllabusSubjectComponents(pending.subject);
+    }
+
+    function setSyllabusTrendChartSubject(subj) {
+      syllabusTrendChartSubject = subj || 'all';
+      renderSyllabusTrends();
+    }
+
+    function getSubjectTrendDelta(subjectId, history) {
+      const stats = deriveSubjectSyllabusStats(subjectId);
+      const validSnaps = (history || []).filter(snap => snap?.subjects && Object.prototype.hasOwnProperty.call(snap.subjects, subjectId));
+      if (validSnaps.length === 0) {
+        return { stats, delta: null, prevDate: null, baselineOnly: false, label: 'No prior history' };
+      }
+      const dailyMap = new Map();
+      validSnaps.forEach(snap => dailyMap.set(snap.date, snap));
+      const dailyList = [...dailyMap.values()];
+      if (dailyList.length >= 2) {
+        const prev = dailyList[dailyList.length - 2];
+        const diff = stats.percent - (Number(prev.subjects[subjectId]?.p) || 0);
+        return {
+          stats,
+          delta: diff,
+          prevDate: prev.date,
+          baselineOnly: false,
+          label: `${diff > 0 ? '+' : ''}${diff}% vs ${prev.date}`
+        };
+      }
+      if (validSnaps.length >= 2) {
+        const prev = validSnaps[validSnaps.length - 2];
+        const diff = stats.percent - (Number(prev.subjects[subjectId]?.p) || 0);
+        return {
+          stats,
+          delta: diff,
+          prevDate: prev.date,
+          baselineOnly: false,
+          label: `${diff > 0 ? '+' : ''}${diff}% vs prior update`
+        };
+      }
+      return { stats, delta: null, prevDate: validSnaps[0].date, baselineOnly: true, label: `Baseline ${validSnaps[0].date}` };
+    }
+
+    function getChapterTrendInfo(entry, history) {
+      const live = getSyllabusProgress(entry);
+      const points = (history || [])
+        .filter(snap => snap?.chapters && Object.prototype.hasOwnProperty.call(snap.chapters, entry.id))
+        .map(snap => ({
+          date: snap.date,
+          timestamp: snap.timestamp,
+          p: Math.min(100, Math.max(0, Number(snap.chapters[entry.id]?.p) || 0))
+        }));
+      let direction = 'baseline';
+      let delta = null;
+      if (points.length >= 2) {
+        const prevP = points[points.length - 2].p;
+        delta = live.percent - prevP;
+        direction = delta > 0 ? 'improved' : delta < 0 ? 'declined' : 'unchanged';
+      } else if (points.length === 1 && points[0].p !== live.percent) {
+        delta = live.percent - points[0].p;
+        direction = delta > 0 ? 'improved' : 'declined';
+      }
+      return { live, points, direction, delta };
+    }
+
+    function renderMiniChapterSparkline(points, strokeColor) {
+      if (!points || points.length < 2) {
+        return `<span class="text-[10px] text-slate-500 font-mono">${points?.length === 1 ? `1 pt (${points[0].date})` : 'No history yet'}</span>`;
+      }
+      const sliced = points.slice(-10);
+      const w = 96, h = 24, pad = 3;
+      const coords = sliced.map((pt, i) => {
+        const x = pad + (i * (w - pad * 2)) / Math.max(1, sliced.length - 1);
+        const y = h - pad - ((pt.p / 100) * (h - pad * 2));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const last = sliced[sliced.length - 1];
+      const lastX = (w - pad).toFixed(1);
+      const lastY = (h - pad - ((last.p / 100) * (h - pad * 2))).toFixed(1);
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="shrink-0" aria-hidden="true"><polyline points="${coords}" fill="none" stroke="${strokeColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${lastX}" cy="${lastY}" r="2.2" fill="${strokeColor}"/></svg>`;
+    }
+
+    function renderSyllabusTrends() {
+      if (!appState) return;
+      const history = Array.isArray(appState.syllabusProgressHistory) ? appState.syllabusProgressHistory : [];
+      const chapters = appState.syllabus || [];
+      const subjectIds = getSyllabusConfigurableSubjectIds();
+
+      const originNote = document.getElementById('syllabus-trends-origin-note');
+      const distinctDates = [...new Set(history.map(h => h.date))];
+      if (originNote) {
+        if (history.length === 0) {
+          originNote.textContent = chapters.length
+            ? 'Trend history starts from the date your first progress change is recorded. Older records retain live progress without fabricated history.'
+            : 'No syllabus chapters or trend history yet. Add a chapter and update components to begin recording completion trends.';
+        } else {
+          originNote.textContent = `Trend history starts from ${history[0].date} · ${distinctDates.length} local calendar day${distinctDates.length === 1 ? '' : 's'} · ${history.length} progress snapshot${history.length === 1 ? '' : 's'} recorded.`;
+        }
+      }
+
+      // 1. Subject-Wise Summary Cards
+      const summaryGrid = document.getElementById('syllabus-subject-summary-grid');
+      if (summaryGrid) {
+        if (subjectIds.length === 0) {
+          summaryGrid.innerHTML = `<div class="col-span-full rounded-lg border border-dashed border-slate-700 p-4 text-center text-xs text-slate-400">Configure subjects in your Profile to view subject-wise syllabus completion.</div>`;
+        } else {
+          summaryGrid.innerHTML = subjectIds.map(subj => {
+            const meta = getSubjectMeta(subj);
+            const info = getSubjectTrendDelta(subj, history);
+            const { stats, delta, label } = info;
+            const inactiveNote = isSubjectActive(subj) ? '' : ' (Inactive)';
+            const deltaClass = delta === null
+              ? 'border-slate-700 bg-slate-800/80 text-slate-400'
+              : delta > 0
+                ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-300'
+                : delta < 0
+                  ? 'border-rose-800/70 bg-rose-950/50 text-rose-300'
+                  : 'border-slate-700 bg-slate-800/80 text-slate-300';
+            return `
+              <div class="rounded-lg border border-[#24344D] bg-[#0B1220] p-3.5 space-y-2.5" style="border-top: 3px solid ${meta.hex}">
+                <div class="flex items-center justify-between gap-2">
+                  ${renderSubjectBadgeHtml(subj, '', inactiveNote)}
+                  <span class="font-mono text-base font-bold text-white">${stats.percent}%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full transition-all" style="width:${stats.percent}%; background-color:${meta.hex}"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                  <span class="text-slate-400">${stats.completedChapters} / ${stats.totalChapters} chapters done</span>
+                  <span class="rounded border px-1.5 py-0.5 font-mono text-[10px] ${deltaClass}">${escapeHtml(label)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. Subject Progress Over Time Chart
+      const chartControls = document.getElementById('syllabus-trends-chart-controls');
+      const chartBox = document.getElementById('syllabus-trends-chart');
+      const chartMeta = document.getElementById('syllabus-trend-chart-meta');
+      const chartSubjects = subjectIds.filter(subj =>
+        deriveSubjectSyllabusStats(subj).totalChapters > 0 ||
+        history.some(h => h.subjects && Object.prototype.hasOwnProperty.call(h.subjects, subj))
+      );
+      if (syllabusTrendChartSubject !== 'all' && !chartSubjects.includes(syllabusTrendChartSubject)) {
+        syllabusTrendChartSubject = 'all';
+      }
+      if (chartControls) {
+        chartControls.innerHTML = `<button type="button" onclick="setSyllabusTrendChartSubject('all')" class="px-2 py-1 rounded text-[11px] font-medium transition ${syllabusTrendChartSubject === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}">All Subjects</button>` +
+          chartSubjects.map(subj => {
+            const meta = getSubjectMeta(subj);
+            const active = syllabusTrendChartSubject === subj;
+            return `<button type="button" onclick="setSyllabusTrendChartSubject('${escapeJsSingleQuotedAttr(subj)}')" class="px-2 py-1 rounded text-[11px] font-medium transition ${active ? 'text-white font-semibold ring-1 ring-white/40' : 'bg-slate-800/90 text-slate-300 hover:text-white'}" style="${active ? `background-color:${meta.hex}` : `border-left:3px solid ${meta.hex}`}">${escapeHtml(meta.label)}</button>`;
+          }).join('');
+      }
+      if (chartBox) {
+        const plottedSubjects = syllabusTrendChartSubject === 'all' ? chartSubjects : chartSubjects.filter(s => s === syllabusTrendChartSubject);
+        const dailyByDate = new Map();
+        history.forEach(snap => dailyByDate.set(snap.date, snap));
+        const dailySnapshots = [...dailyByDate.values()];
+        const usingDaily = dailySnapshots.length >= 2;
+        const chartSeriesPoints = usingDaily ? dailySnapshots : history.slice(-12);
+
+        if (chartMeta) {
+          chartMeta.textContent = usingDaily
+            ? `${dailySnapshots.length} calendar days`
+            : chartSeriesPoints.length >= 2
+              ? `${chartSeriesPoints.length} updates on ${chartSeriesPoints[0].date}`
+              : `${chartSeriesPoints.length} recorded point${chartSeriesPoints.length === 1 ? '' : 's'}`;
+        }
+
+        if (chartSeriesPoints.length < 2 || plottedSubjects.length === 0) {
+          const singlePointNote = chartSeriesPoints.length === 1
+            ? `Baseline recorded on ${chartSeriesPoints[0].date}. Update another chapter or component to plot completion change over time.`
+            : 'No historical trend snapshots recorded yet. Trend history begins on the first date component or chapter progress changes.';
+          chartBox.innerHTML = `<div class="flex min-h-[120px] items-center justify-center rounded border border-dashed border-slate-800 p-4 text-center text-xs text-slate-400">${escapeHtml(singlePointNote)}</div>`;
+        } else {
+          const W = 800, H = 210, leftPad = 48, rightPad = 24, topPad = 24, bottomPad = 36;
+          const plotW = W - leftPad - rightPad;
+          const plotH = H - topPad - bottomPad;
+          const nPts = chartSeriesPoints.length;
+          const gridLines = [0, 25, 50, 75, 100].map(pct => {
+            const y = topPad + plotH - (pct / 100) * plotH;
+            return `<line x1="${leftPad}" y1="${y.toFixed(1)}" x2="${W - rightPad}" y2="${y.toFixed(1)}" stroke="#1E293B" stroke-dasharray="${pct === 0 ? '' : '4'}" stroke-width="1"/><text x="${leftPad - 8}" y="${(y + 3).toFixed(1)}" fill="#64748b" font-size="10" text-anchor="end">${pct}%</text>`;
+          }).join('');
+          const xTickIndices = nPts <= 5 ? [...Array(nPts).keys()] : [0, Math.floor((nPts - 1) / 2), nPts - 1];
+          const xTicks = xTickIndices.map(idx => {
+            const x = leftPad + (idx * plotW) / Math.max(1, nPts - 1);
+            const pt = chartSeriesPoints[idx];
+            const tickLabel = usingDaily ? pt.date.slice(5) : `${pt.date.slice(5)} #${idx + 1}`;
+            const anchor = idx === 0 ? 'start' : idx === nPts - 1 ? 'end' : 'middle';
+            return `<text x="${x.toFixed(1)}" y="${H - 10}" fill="#94a3b8" font-size="10" text-anchor="${anchor}">${escapeHtml(tickLabel)}</text>`;
+          }).join('');
+          const seriesSvg = plottedSubjects.map(subj => {
+            const meta = getSubjectMeta(subj);
+            const pts = chartSeriesPoints.map((snap, idx) => {
+              if (!snap.subjects || !Object.prototype.hasOwnProperty.call(snap.subjects, subj)) return null;
+              const val = Math.min(100, Math.max(0, Number(snap.subjects[subj]?.p) || 0));
+              const x = leftPad + (idx * plotW) / Math.max(1, nPts - 1);
+              const y = topPad + plotH - (val / 100) * plotH;
+              return { x, y, val, date: snap.date, cc: snap.subjects[subj]?.cc ?? 0, tc: snap.subjects[subj]?.tc ?? 0 };
+            }).filter(Boolean);
+            if (!pts.length) return '';
+            const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            const dots = pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${meta.hex}" stroke="#0B1220" stroke-width="1.5"><title>${escapeHtml(meta.label)} · ${escapeHtml(p.date)}: ${p.val}% (${p.cc}/${p.tc} chapters done)</title></circle>`).join('');
+            return `${pts.length >= 2 ? `<polyline points="${poly}" fill="none" stroke="${meta.hex}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${dots}`;
+          }).join('');
+          const legend = plottedSubjects.map(subj => {
+            const meta = getSubjectMeta(subj);
+            return `<span class="inline-flex items-center gap-1.5 text-[11px] text-slate-300"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color:${meta.hex}"></span>${escapeHtml(meta.label)}</span>`;
+          }).join('');
+          chartBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Subject syllabus completion trend chart" class="w-full max-h-[220px]">${gridLines}${xTicks}${seriesSvg}</svg><div class="mt-2 flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-3">${legend}</div>${!usingDaily ? '<span class="text-[10px] text-slate-500">Same-day updates shown sequentially; multi-day points aggregate by local date.</span>' : ''}</div>`;
+        }
+      }
+
+      // 3. Chapter-Wise Completion Trend List
+      const chapSubSel = document.getElementById('syllabus-trend-chapter-subject');
+      const dirSel = document.getElementById('syllabus-trend-direction-filter');
+      const chapList = document.getElementById('syllabus-chapter-trends-list');
+      if (chapSubSel) {
+        const prev = chapSubSel.value || 'all';
+        chapSubSel.innerHTML = buildSubjectOptionsHtml({ includeAll: true, includeInactiveIfRecorded: true, selectedValue: prev });
+        if ([...chapSubSel.options].some(o => o.value === prev)) chapSubSel.value = prev;
+      }
+      if (chapList) {
+        const subFilter = chapSubSel?.value || 'all';
+        const dirFilter = dirSel?.value || 'all';
+        const matching = chapters
+          .filter(entry => subFilter === 'all' || entry.subject === subFilter)
+          .sort((a, b) => a.subject.localeCompare(b.subject) || a.order - b.order || a.chapter.localeCompare(b.chapter))
+          .map(entry => ({ entry, trend: getChapterTrendInfo(entry, history) }))
+          .filter(row => dirFilter === 'all' || row.trend.direction === dirFilter);
+
+        if (matching.length === 0) {
+          chapList.innerHTML = `<div class="rounded-lg border border-dashed border-slate-700 p-5 text-center text-xs text-slate-400">${chapters.length ? 'No chapters match the selected trend filters.' : 'No chapters recorded yet. Add a syllabus chapter to start tracking chapter-level trends.'}</div>`;
+          return;
+        }
+
+        chapList.innerHTML = matching.map(({ entry, trend }) => {
+          const meta = getSubjectMeta(entry.subject);
+          const { live, points, direction, delta } = trend;
+          const inactiveNote = isSubjectActive(entry.subject) ? '' : ' (Inactive)';
+          const dirBadge = direction === 'improved'
+            ? `<span class="rounded border border-emerald-800/70 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">Improved ${delta !== null ? `(+${delta}%)` : ''}</span>`
+            : direction === 'declined'
+              ? `<span class="rounded border border-rose-800/70 bg-rose-950/50 px-2 py-0.5 text-[10px] font-semibold text-rose-300">Declined ${delta !== null ? `(${delta}%)` : ''}</span>`
+              : direction === 'unchanged'
+                ? `<span class="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[10px] font-medium text-slate-300">Unchanged</span>`
+                : `<span class="rounded border border-blue-900/60 bg-blue-950/40 px-2 py-0.5 text-[10px] font-medium text-blue-300">${points.length === 1 ? 'Baseline' : 'No history yet'}</span>`;
+          const componentBreakdown = live.total === 0
+            ? '0 components configured'
+            : `${live.completed} done · ${live.pending} pending${live.inProgress ? ` (${live.inProgress} active)` : ''} of ${live.total}`;
+          const trailSummary = points.length >= 2
+            ? `${points[0].p}% → ${live.percent}% (${points.length} pts)`
+            : points.length === 1
+              ? `Started ${points[0].date} (${points[0].p}%)`
+              : 'History starts on first change';
+
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#24344D] bg-[#0B1220] px-3.5 py-2.5 text-xs">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${renderSubjectBadgeHtml(entry.subject, 'text-[10px] py-0 px-1.5', inactiveNote)}
+                  <span class="font-semibold text-white truncate">${escapeHtml(entry.chapter)}</span>
+                  ${entry.unit ? `<span class="text-[11px] text-slate-500">· ${escapeHtml(entry.unit)}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                  <span>${escapeHtml(componentBreakdown)}</span>
+                  <span class="text-slate-500">·</span>
+                  <span class="font-mono text-[10px] text-slate-400">${escapeHtml(trailSummary)}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                ${renderMiniChapterSparkline(points, meta.hex)}
+                <div class="w-20">
+                  <div class="flex items-center justify-between text-[11px] font-mono mb-0.5">
+                    <span class="font-bold text-white">${live.percent}%</span>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${live.percent}%; background-color:${meta.hex}"></div>
+                  </div>
+                </div>
+                ${dirBadge}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     function renderSyllabus() {
       if (!appState) return;
+      if (syllabusComponentManagerOpen) renderSyllabusComponentManager();
+      if (syllabusTrendsOpen) renderSyllabusTrends();
       const list = document.getElementById('syllabus-list');
       if (!list) return;
       const query = (document.getElementById('syllabus-search')?.value || '').trim().toLowerCase();
@@ -5301,7 +6293,7 @@
           (!query || `${entry.chapter} ${entry.unit} ${entry.notes}`.toLowerCase().includes(query));
       }).sort((a, b) => a.subject.localeCompare(b.subject) || a.order - b.order || a.chapter.localeCompare(b.chapter));
       if (!entries.length) {
-        list.innerHTML = `<div class="rounded-lg border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400 xl:col-span-2">${appState.syllabus.length ? 'No chapters match these filters.' : 'No syllabus chapters yet. Add a chapter to start tracking its eight study components.'}</div>`;
+        list.innerHTML = `<div class="rounded-lg border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400 xl:col-span-2">${appState.syllabus.length ? 'No chapters match these filters.' : 'No syllabus chapters yet. Add a chapter to start tracking your customisable study components.'}</div>`;
         return;
       }
       list.innerHTML = entries.map(entry => {
@@ -5309,10 +6301,15 @@
         const compKeys = getSyllabusComponentKeys(entry);
         const inactiveNote = isSubjectActive(entry.subject) ? '' : ' (Inactive)';
         const safeEntryId = escapeJsSingleQuotedAttr(entry.id);
-        const componentRows = compKeys.map((label, index) => `<label class="flex items-center justify-between gap-2 border-b border-slate-800 py-1.5 text-[11px] text-slate-300"><span class="min-w-0"><span class="text-slate-500 mr-1">${index + 1}.</span>${escapeHtml(label)}</span><select aria-label="${escapeHtml(label)} status" onchange="setSyllabusComponentByIndex('${safeEntryId}',${index},this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[10px]"><option value="not-started" ${entry.components?.[label] === 'not-started' ? 'selected' : ''}>Not started</option><option value="in-progress" ${entry.components?.[label] === 'in-progress' ? 'selected' : ''}>In progress</option><option value="completed" ${entry.components?.[label] === 'completed' ? 'selected' : ''}>Completed</option></select></label>`).join('');
-        return `<article class="rounded-xl border border-slate-700 bg-slate-900/50 p-4"><div class="flex items-start justify-between gap-3"><div class="min-w-0">${renderSubjectBadgeHtml(entry.subject, '', inactiveNote)}<h3 class="mt-2 font-semibold text-white">${escapeHtml(entry.chapter)}</h3><p class="text-xs text-slate-400">${escapeHtml(entry.unit || 'No unit')} · ${escapeHtml(entry.priority)} priority</p></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="editSyllabusEntry('${safeEntryId}')" class="rounded bg-slate-800 hover:bg-slate-700 px-2 py-1 text-xs text-slate-300">Edit</button><button onclick="openSyllabusDelete('${safeEntryId}')" class="rounded bg-rose-950/70 hover:bg-rose-900/70 border border-rose-800/50 px-2 py-1 text-xs text-rose-200">Delete</button></div></div><div class="mt-3 flex items-center gap-3"><div class="h-2 flex-1 rounded bg-slate-800"><div class="h-2 rounded bg-blue-500" style="width:${progress.percent}%"></div></div><span class="text-xs font-mono text-blue-300">${progress.percent}%</span></div><p class="mt-1 text-[10px] text-slate-500">${progress.completed}/${progress.total} components complete</p><div class="mt-2">${componentRows}</div>${entry.notes ? `<p class="mt-3 whitespace-pre-wrap text-xs text-slate-400">${escapeHtml(entry.notes)}</p>` : ''}<div class="mt-3 flex flex-wrap gap-2"><button onclick="createTaskFromSyllabus('${safeEntryId}')" class="rounded bg-blue-950 px-2.5 py-1.5 text-[11px] text-blue-200">Planner task</button><button onclick="createGoalFromSyllabus('${safeEntryId}')" class="rounded bg-amber-950 px-2.5 py-1.5 text-[11px] text-amber-200">Create goal</button><button onclick="studySyllabusNow('${safeEntryId}')" class="rounded bg-emerald-950 px-2.5 py-1.5 text-[11px] text-emerald-200">Study now</button></div></article>`;
+        const componentRows = compKeys.length
+          ? compKeys.map((label, index) => `<label class="flex items-center justify-between gap-2 border-b border-slate-800 py-1.5 text-[11px] text-slate-300"><span class="min-w-0 break-words"><span class="text-slate-500 mr-1">${index + 1}.</span>${escapeHtml(label)}</span><select aria-label="${escapeHtml(label)} status" onchange="setSyllabusComponentByIndex('${safeEntryId}',${index},this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[10px] shrink-0"><option value="not-started" ${(entry.components?.[label] || 'not-started') === 'not-started' ? 'selected' : ''}>Not started</option><option value="in-progress" ${entry.components?.[label] === 'in-progress' ? 'selected' : ''}>In progress</option><option value="completed" ${entry.components?.[label] === 'completed' ? 'selected' : ''}>Completed</option></select></label>`).join('')
+          : `<p class="py-2 text-[11px] text-slate-500 italic">0 tracking components configured for ${escapeHtml(getSubjectMeta(entry.subject).label)}.</p>`;
+        const compLabel = progress.total === 0
+          ? '0 components configured'
+          : `${progress.completed}/${progress.total} components complete`;
+        return `<article class="rounded-xl border border-slate-700 bg-slate-900/50 p-4"><div class="flex items-start justify-between gap-3"><div class="min-w-0">${renderSubjectBadgeHtml(entry.subject, '', inactiveNote)}<h3 class="mt-2 font-semibold text-white">${escapeHtml(entry.chapter)}</h3><p class="text-xs text-slate-400">${escapeHtml(entry.unit || 'No unit')} · ${escapeHtml(entry.priority)} priority</p></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="editSyllabusEntry('${safeEntryId}')" class="rounded bg-slate-800 hover:bg-slate-700 px-2 py-1 text-xs text-slate-300">Edit</button><button onclick="openSyllabusDelete('${safeEntryId}')" class="rounded bg-rose-950/70 hover:bg-rose-900/70 border border-rose-800/50 px-2 py-1 text-xs text-rose-200">Delete</button></div></div><div class="mt-3 flex items-center gap-3"><div class="h-2 flex-1 rounded bg-slate-800"><div class="h-2 rounded bg-blue-500" style="width:${progress.percent}%"></div></div><span class="text-xs font-mono text-blue-300">${progress.percent}%</span></div><p class="mt-1 text-[10px] text-slate-500">${compLabel}</p><div class="mt-2">${componentRows}</div>${entry.notes ? `<p class="mt-3 whitespace-pre-wrap text-xs text-slate-400">${escapeHtml(entry.notes)}</p>` : ''}<div class="mt-3 flex flex-wrap gap-2"><button onclick="createTaskFromSyllabus('${safeEntryId}')" class="rounded bg-blue-950 px-2.5 py-1.5 text-[11px] text-blue-200">Planner task</button><button onclick="createGoalFromSyllabus('${safeEntryId}')" class="rounded bg-amber-950 px-2.5 py-1.5 text-[11px] text-amber-200">Create goal</button><button onclick="studySyllabusNow('${safeEntryId}')" class="rounded bg-emerald-950 px-2.5 py-1.5 text-[11px] text-emerald-200">Study now</button></div></article>`;
       }).join('');
-      lucide.createIcons();
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
     }
 
     function openSyllabusForm(entry = null) {
@@ -5389,6 +6386,7 @@
           ut.updatedAt = now;
         }
       });
+      recordSyllabusProgressSnapshot('chapter-deleted');
       appendHistoryEvent({ module: 'Syllabus', action: 'deleted', entityType: 'syllabus', entityId: id, title: `Deleted syllabus chapter: ${entry.chapter}`, description: `${entry.unit || 'No unit'} · ${entry.priority} priority`, subject: entry.subject });
       saveAppState(false);
       closeSyllabusDelete();
@@ -5406,9 +6404,17 @@
       const id = document.getElementById('syllabus-id').value;
       const existing = appState.syllabus.find(entry => entry.id === id);
       const now = new Date().toISOString();
-      const compKeys = existing ? getSyllabusComponentKeys(existing) : DEFAULT_SYLLABUS_COMPONENTS;
-      const entry = { id: existing?.id || generateUniqueId('syllabus', appState.syllabus), subject: document.getElementById('syllabus-subject').value, chapter: document.getElementById('syllabus-chapter').value.trim(), unit: document.getElementById('syllabus-unit').value.trim(), order: existing?.order ?? appState.syllabus.length, components: existing?.components || Object.fromEntries(compKeys.map(label => [label, 'not-started'])), priority: document.getElementById('syllabus-priority').value, notes: document.getElementById('syllabus-notes').value.trim(), createdAt: existing?.createdAt || now, updatedAt: now };
+      const subject = document.getElementById('syllabus-subject').value;
+      const compKeys = getSubjectSyllabusComponents(subject);
+      const prevCompObj = existing?.components && typeof existing.components === 'object' ? existing.components : {};
+      const alignedComponents = {};
+      compKeys.forEach(label => {
+        const st = prevCompObj[label];
+        alignedComponents[label] = ['not-started', 'in-progress', 'completed'].includes(st) ? st : 'not-started';
+      });
+      const entry = { id: existing?.id || generateUniqueId('syllabus', appState.syllabus), subject, chapter: document.getElementById('syllabus-chapter').value.trim(), unit: document.getElementById('syllabus-unit').value.trim(), order: existing?.order ?? appState.syllabus.length, components: alignedComponents, priority: document.getElementById('syllabus-priority').value, notes: document.getElementById('syllabus-notes').value.trim(), createdAt: existing?.createdAt || now, updatedAt: now };
       if (existing) Object.assign(existing, entry); else appState.syllabus.push(entry);
+      recordSyllabusProgressSnapshot(existing ? 'chapter-updated' : 'chapter-created');
       appendHistoryEvent({ module: 'Syllabus', action: existing ? 'updated' : 'created', entityType: 'syllabus', entityId: entry.id, title: `${existing ? 'Updated' : 'Created'} syllabus chapter: ${entry.chapter}`, description: `${entry.unit || 'No unit'} · ${entry.priority} priority`, subject: entry.subject });
       saveAppState(false); closeSyllabusForm(); syncProfileDrivenUI(); renderSyllabus(); renderRevisionSyllabusOptions(); renderDashboard();
       showToast(existing ? 'Syllabus chapter updated.' : 'Syllabus chapter added.', 'success');
@@ -5425,11 +6431,15 @@
       const entry = appState.syllabus.find(item => item.id === id);
       const validKeys = getSyllabusComponentKeys(entry);
       if (!entry || !validKeys.includes(component)) return;
-      const previous = entry.components[component];
-      entry.components[component] = ['not-started', 'in-progress', 'completed'].includes(state) ? state : 'not-started';
+      const previous = entry.components[component] || 'not-started';
+      const nextState = ['not-started', 'in-progress', 'completed'].includes(state) ? state : 'not-started';
+      if (previous === nextState) return;
+      entry.components[component] = nextState;
       entry.updatedAt = new Date().toISOString();
-      if (previous !== entry.components[component]) appendHistoryEvent({ module: 'Syllabus', action: entry.components[component] === 'completed' ? 'component completed' : 'component progress changed', entityType: 'syllabus', entityId: id, title: `${entry.chapter}: ${component}`, description: `${previous} → ${entry.components[component]}`, subject: entry.subject, metadata: { component, from: previous, to: entry.components[component] } });
-      if (getSyllabusProgress(entry).percent === 100 && previous !== 'completed') appendHistoryEvent({ module: 'Syllabus', action: 'chapter completed', entityType: 'syllabus', entityId: id, title: `Syllabus chapter completed: ${entry.chapter}`, description: 'All syllabus components are complete.', subject: entry.subject });
+      recordSyllabusProgressSnapshot('component-change');
+      appendHistoryEvent({ module: 'Syllabus', action: entry.components[component] === 'completed' ? 'component completed' : 'component progress changed', entityType: 'syllabus', entityId: id, title: `${entry.chapter}: ${component}`, description: `${previous} → ${entry.components[component]}`, subject: entry.subject, metadata: { component, from: previous, to: entry.components[component] } });
+      const prog = getSyllabusProgress(entry);
+      if (prog.total > 0 && prog.percent === 100 && previous !== 'completed') appendHistoryEvent({ module: 'Syllabus', action: 'chapter completed', entityType: 'syllabus', entityId: id, title: `Syllabus chapter completed: ${entry.chapter}`, description: 'All syllabus components are complete.', subject: entry.subject });
       saveAppState(false); renderSyllabus(); renderDashboard();
     }
     function createTaskFromSyllabus(id) {
@@ -5465,8 +6475,13 @@
       const entry = appState.syllabus.find(item => item.id === id); if (!entry) return;
       const keys = getSyllabusComponentKeys(entry);
       const next = keys.find(label => entry.components[label] !== 'completed');
-      if (next) entry.components[next] = 'in-progress';
-      entry.updatedAt = new Date().toISOString(); saveAppState(false); createTaskFromSyllabus(id);
+      if (next) {
+        entry.components[next] = 'in-progress';
+        entry.updatedAt = new Date().toISOString();
+        saveAppState(false);
+        renderSyllabus();
+      }
+      createTaskFromSyllabus(id);
     }
 
     function getRevisionState(revision) {
@@ -11945,9 +12960,10 @@
         'tests',
         'upcomingTests',
         'history',
-        'recentActivity'
+        'recentActivity',
+        'syllabusProgressHistory'
       ];
-      const objectFields = ['profile', 'today', 'weeklyProgress', 'settings', 'upcomingTest'];
+      const objectFields = ['profile', 'today', 'weeklyProgress', 'settings', 'upcomingTest', 'syllabusConfig'];
 
       if (formatKind === 'standard') {
         const requiredStandardArrays = ['tasks', 'syllabus', 'revisions', 'mistakes', 'tests'];
@@ -12018,6 +13034,16 @@
           valid: false,
           error: 'Invalid "executionSession" field in backup.'
         };
+      }
+
+      if (isPlainObject(rawState.syllabusConfig) && 'subjectComponents' in rawState.syllabusConfig && rawState.syllabusConfig.subjectComponents !== undefined) {
+        if (!isPlainObject(rawState.syllabusConfig.subjectComponents)) {
+          return { valid: false, error: 'Invalid "syllabusConfig.subjectComponents" in backup: expected an object.' };
+        }
+        const badEntry = Object.values(rawState.syllabusConfig.subjectComponents).some(arr => !Array.isArray(arr) || arr.some(item => typeof item !== 'string'));
+        if (badEntry) {
+          return { valid: false, error: 'Invalid component list inside "syllabusConfig.subjectComponents": expected string arrays.' };
+        }
       }
 
       if (isPlainObject(rawState.profile)) {
@@ -12283,6 +13309,7 @@
       { id: 'revision-delete-modal', z: 60, close: () => closeRevisionDelete() },
       { id: 'revision-edit-modal', z: 60, close: () => closeRevisionEdit() },
       { id: 'syllabus-delete-modal', z: 60, close: () => closeSyllabusDelete() },
+      { id: 'syllabus-component-confirm-modal', z: 60, close: () => closeSyllabusComponentConfirmModal() },
       { id: 'mistake-delete-modal', z: 60, close: () => closeMistakeDelete() },
       { id: 'mistake-link-modal', z: 60, close: () => closeMistakeLink() },
       { id: 'mistake-repeat-modal', z: 60, close: () => closeMistakeRepeat() },
