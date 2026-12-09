@@ -6248,20 +6248,19 @@
               : 'History starts on first change';
 
           return `
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#24344D] bg-[#0B1220] px-3.5 py-2.5 text-xs">
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  ${renderSubjectBadgeHtml(entry.subject, 'text-[10px] py-0 px-1.5', inactiveNote)}
-                  <span class="font-semibold text-white truncate">${escapeHtml(entry.chapter)}</span>
-                  ${entry.unit ? `<span class="text-[11px] text-slate-500">· ${escapeHtml(entry.unit)}</span>` : ''}
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-lg border border-[#24344D] bg-[#0B1220] px-3.5 py-2.5 text-xs">
+              <div class="w-full min-w-0 lg:flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  ${renderSubjectBadgeHtml(entry.subject, 'text-[10px] py-0 px-1.5 shrink-0', inactiveNote)}
+                  <span class="font-semibold text-white break-words">${escapeHtml(entry.chapter)}</span>
+                  ${entry.unit ? `<span class="text-[11px] text-slate-500 break-words">(${escapeHtml(entry.unit)})</span>` : ''}
                 </div>
-                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
                   <span>${escapeHtml(componentBreakdown)}</span>
-                  <span class="text-slate-500">·</span>
                   <span class="font-mono text-[10px] text-slate-400">${escapeHtml(trailSummary)}</span>
                 </div>
               </div>
-              <div class="flex items-center gap-3 shrink-0">
+              <div class="w-full lg:w-auto flex flex-wrap items-center justify-between lg:justify-end gap-2.5 sm:gap-3 pt-2 border-t border-slate-800/80 lg:pt-0 lg:border-t-0 shrink-0">
                 ${renderMiniChapterSparkline(points, meta.hex)}
                 <div class="w-20">
                   <div class="flex items-center justify-between text-[11px] font-mono mb-0.5">
@@ -6744,7 +6743,7 @@
       if (!visible.length) { list.innerHTML = `<div class="rounded-lg border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400">${backlog.length ? 'No backlog tasks match these filters.' : 'Your backlog is clear. Past incomplete Planner tasks will appear here automatically.'}</div>`; return; }
       list.innerHTML = visible.map(task => {
         const safeTaskId = escapeJsSingleQuotedAttr(task.id);
-        return `<article class="rounded-lg border border-slate-700 bg-slate-900/50 p-4"><div class="flex flex-col lg:flex-row lg:items-center gap-3"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold text-white">${escapeHtml(task.title)}</h3>${renderSubjectBadgeHtml(task.subject, 'text-[10px] py-0 px-1.5', isSubjectActive(task.subject) ? '' : ' (Inactive)')}<span class="text-[10px] text-amber-300">${getBacklogAge(task)} day${getBacklogAge(task) === 1 ? '' : 's'} old</span><span class="text-[10px] text-slate-400">${escapeHtml(task.priority)} priority</span></div><p class="mt-1 text-xs text-slate-400">${escapeHtml(getSubjectMeta(task.subject).label)} · ${escapeHtml(task.chapter || task.topic || 'Study task')} · originally ${escapeHtml(task.date)}</p></div><div class="flex flex-wrap gap-2"><button onclick="moveBacklogTask('${safeTaskId}','today')" class="rounded bg-blue-950 px-2.5 py-1.5 text-[11px] text-blue-200">Move to Today</button><input id="backlog-date-${escapeHtml(task.id)}" type="date" class="field-input !w-auto" aria-label="Schedule task date"><button onclick="scheduleBacklogTask('${safeTaskId}')" class="rounded bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200">Schedule</button><button onclick="moveBacklogTask('${safeTaskId}','carry')" class="rounded bg-amber-950 px-2.5 py-1.5 text-[11px] text-amber-200">Carry Forward</button><button onclick="completeBacklogTask('${safeTaskId}')" class="rounded bg-emerald-950 px-2.5 py-1.5 text-[11px] text-emerald-200">Complete</button><button onclick="moveBacklogTask('${safeTaskId}','skip')" class="rounded bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300">Skip</button><button onclick="openBacklogTask('${safeTaskId}')" class="rounded bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300">Open in Planner</button><button onclick="promptDeleteTask('${safeTaskId}')" class="rounded bg-rose-950 px-2.5 py-1.5 text-[11px] text-rose-200">Delete</button></div></div></article>`;
+        return `<article class="rounded-lg border border-slate-700 bg-slate-900/50 p-4"><div class="flex flex-col gap-3"><div class="w-full min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold text-white break-words">${escapeHtml(task.title)}</h3>${renderSubjectBadgeHtml(task.subject, 'text-[10px] py-0 px-1.5', isSubjectActive(task.subject) ? '' : ' (Inactive)')}<span class="text-[10px] text-amber-300">${getBacklogAge(task)} day${getBacklogAge(task) === 1 ? '' : 's'} old</span><span class="text-[10px] text-slate-400">${escapeHtml(task.priority)} priority</span></div><p class="mt-1 text-xs text-slate-400 break-words">${escapeHtml(getSubjectMeta(task.subject).label)} · ${escapeHtml(task.chapter || task.topic || 'Study task')} · originally ${escapeHtml(task.date)}</p></div><div class="w-full flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80"><button onclick="moveBacklogTask('${safeTaskId}','today')" class="rounded bg-blue-950 px-2.5 py-1.5 text-[11px] text-blue-200">Move to Today</button><input id="backlog-date-${escapeHtml(task.id)}" type="date" class="field-input !w-auto" aria-label="Schedule task date"><button onclick="scheduleBacklogTask('${safeTaskId}')" class="rounded bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200">Schedule</button><button onclick="moveBacklogTask('${safeTaskId}','carry')" class="rounded bg-amber-950 px-2.5 py-1.5 text-[11px] text-amber-200">Carry Forward</button><button onclick="completeBacklogTask('${safeTaskId}')" class="rounded bg-emerald-950 px-2.5 py-1.5 text-[11px] text-emerald-200">Complete</button><button onclick="moveBacklogTask('${safeTaskId}','skip')" class="rounded bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300">Skip</button><button onclick="openBacklogTask('${safeTaskId}')" class="rounded bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300">Open in Planner</button><button onclick="promptDeleteTask('${safeTaskId}')" class="rounded bg-rose-950 px-2.5 py-1.5 text-[11px] text-rose-200">Delete</button></div></div></article>`;
       }).join('');
     }
     function updateBacklogTask(id, updater, message) {
