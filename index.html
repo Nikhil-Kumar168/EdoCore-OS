@@ -3277,6 +3277,7 @@
         appState?.mistakes,
         appState?.tests,
         appState?.upcomingTests,
+        appState?.syllabusProgressHistory,
         appState?.history,
         ...(appState?.tests || []).map(t => t?.questions),
         ...extraCollections
@@ -6431,6 +6432,7 @@
       const entry = appState.syllabus.find(item => item.id === id);
       const validKeys = getSyllabusComponentKeys(entry);
       if (!entry || !validKeys.includes(component)) return;
+      if (!entry.components || typeof entry.components !== 'object') entry.components = {};
       const previous = entry.components[component] || 'not-started';
       const nextState = ['not-started', 'in-progress', 'completed'].includes(state) ? state : 'not-started';
       if (previous === nextState) return;
@@ -6474,8 +6476,9 @@
     function studySyllabusNow(id) {
       const entry = appState.syllabus.find(item => item.id === id); if (!entry) return;
       const keys = getSyllabusComponentKeys(entry);
-      const next = keys.find(label => entry.components[label] !== 'completed');
+      const next = keys.find(label => entry.components?.[label] !== 'completed');
       if (next) {
+        if (!entry.components || typeof entry.components !== 'object') entry.components = {};
         entry.components[next] = 'in-progress';
         entry.updatedAt = new Date().toISOString();
         saveAppState(false);
